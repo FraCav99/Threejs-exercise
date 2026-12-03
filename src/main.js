@@ -8,6 +8,36 @@ const canvas = document.querySelector("canvas.webgl");
 // Scene
 const scene = new THREE.Scene();
 
+// Adding debris in the scene
+const debrisCount = 500;
+const positionArray = new Float32Array(debrisCount * 3);
+
+for (let i = 0; i < debrisCount * 3; i += 3) {
+  // Distribuzione casuale in una fascia intorno al centro
+  const radius = 1.6 + Math.random() * 2.5;
+  const angle = Math.random() * Math.PI * 2;
+  const spreadY = (Math.random() - 0.5) * 0.8;
+
+  positionArray[i] = Math.cos(angle) * radius; // x
+  positionArray[i + 1] = spreadY; // y
+  positionArray[i + 2] = Math.sin(angle) * radius; // z
+}
+
+const debrisGeometry = new THREE.BufferGeometry();
+
+debrisGeometry.setAttribute(
+  "position",
+  new THREE.BufferAttribute(positionArray, 3),
+);
+
+const debrisMaterial = new THREE.PointsMaterial({
+  size: 0.04,
+  color: "white",
+});
+
+const debrisPoints = new THREE.Points(debrisGeometry, debrisMaterial);
+scene.add(debrisPoints);
+
 // Planet Earth mesh
 const earthGeometry = new THREE.SphereGeometry(1, 32, 32);
 const earthMaterial = new THREE.MeshBasicMaterial({
@@ -74,12 +104,16 @@ const timer = new THREE.Timer();
 const tick = () => {
   timer.update();
   const elapsedTime = timer.getElapsed();
+  const delta = timer.getDelta();
 
   orbitControls.update();
 
   // Make the moon and earth rotate
   moonOrbitGroup.rotation.y = elapsedTime;
   earthMesh.rotation.y = elapsedTime;
+
+  // Make debris rotate
+  debrisPoints.rotation.y += delta * 0.08;
 
   renderer.render(scene, camera);
 
