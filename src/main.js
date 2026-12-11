@@ -68,10 +68,14 @@ const debrisMaterial = new THREE.PointsMaterial({
 const debrisPoints = new THREE.Points(debrisGeometry, debrisMaterial);
 scene.add(debrisPoints);
 
+// Textures
+const loadingManager = new THREE.LoadingManager();
+const textureLoader = new THREE.TextureLoader(loadingManager);
+
 // Planet Earth mesh
 debugObject.earthColor = "#00f";
 const earthTweaks = gui.addFolder("Earth");
-const earthGeometry = new THREE.SphereGeometry(1, 32, 32);
+const earthGeometry = new THREE.SphereGeometry(1, 64, 64);
 const earthMaterial = new THREE.MeshBasicMaterial({
   color: debugObject.earthColor,
 });
@@ -84,11 +88,41 @@ const moonOrbitGroup = new THREE.Group();
 scene.add(moonOrbitGroup);
 
 // Moon mesh
-debugObject.moonColor = "#d3d3d3";
-const moonGeometry = new THREE.SphereGeometry(1, 24, 24);
-const moonMaterial = new THREE.MeshBasicMaterial({
-  color: debugObject.moonColor,
-});
+const moonColorTexture = textureLoader.load(
+  "../static/textures/moon/color.png",
+);
+const moonAmbientOcclusionTexture = textureLoader.load(
+  "../static/textures/moon/ambientOcclusion.png",
+);
+const moonNormalTexture = textureLoader.load(
+  "../static/textures/moon/normal.png",
+);
+const moonHeightTexture = textureLoader.load(
+  "../static/textures/moon/height.png",
+);
+const moonRoughnessTexture = textureLoader.load(
+  "../static/textures/moon/roughness.png",
+);
+
+moonColorTexture.colorSpace = THREE.SRGBColorSpace;
+
+const moonGeometry = new THREE.SphereGeometry(1, 64, 64);
+const moonMaterial = new THREE.MeshStandardMaterial();
+moonMaterial.map = moonColorTexture;
+
+moonMaterial.aoMap = moonAmbientOcclusionTexture;
+moonMaterial.aoMapIntensity = 1;
+
+moonMaterial.displacementMap = moonHeightTexture;
+moonMaterial.displacementScale = 0.04;
+moonMaterial.displacementBias = -0.02;
+
+moonMaterial.normalMap = moonNormalTexture;
+moonMaterial.normalScale.set(0.3, 0.3);
+
+moonMaterial.roughnessMap = moonRoughnessTexture;
+moonMaterial.roughness = 1;
+
 const moonMesh = new THREE.Mesh(moonGeometry, moonMaterial);
 moonMesh.position.x = 2.2;
 moonMesh.scale.setScalar(0.25);
@@ -96,9 +130,15 @@ moonOrbitGroup.add(moonMesh);
 
 const moonTweaks = gui.addFolder("Moon");
 moonTweaks.add(moonMaterial, "wireframe");
-moonTweaks.addColor(debugObject, "moonColor").onChange(() => {
-  moonMaterial.color.set(debugObject.moonColor);
-});
+moonTweaks
+  .add(moonMaterial, "displacementScale")
+  .name("Displacement")
+  .min(0)
+  .max(0.2)
+  .step(0.005);
+
+const ambientLight = new THREE.AmbientLight(0xffffff, 1);
+scene.add(ambientLight);
 
 const sizes = {
   width: window.innerWidth,
