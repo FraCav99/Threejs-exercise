@@ -119,6 +119,66 @@ camera.add(listener);
 const sound = new THREE.Audio(listener);
 const audioLoader = new THREE.AudioLoader();
 
+const audioTweaks = gui.addFolder("Audio controls");
+
+debugObject.audioVolume = 0.5;
+debugObject.volumePercent = `${Math.round(debugObject.audioVolume * 100)}%`;
+
+debugObject.currentTime = 0;
+debugObject.formattedTime = "00:00 / 00:00";
+
+let isDraggingSlider = false;
+let pendingSeekTime = null;
+let playbackStartContextTime = 0;
+let playbackOffset = 0;
+
+const formatTime = (seconds = 0) => {
+  const safeSec = Math.max(0, Math.floor(seconds));
+  const mins = Math.floor(safeSec / 60);
+  const secs = safeSec % 60;
+  return `${String(mins).padStart(2, "0")}:${String(secs).padStart(2, "0")}`;
+};
+
+const updateTimeReadout = (currentSec) => {
+  const totalSec = sound.buffer?.duration || 0;
+  debugObject.formattedTime = `${formatTime(currentSec)} / ${formatTime(totalSec)}`;
+  timeDisplayController.updateDisplay();
+};
+
+const syncPlaybackStart = (offsetSeconds = 0) => {
+  const maxDur = sound.buffer?.duration || 0;
+  playbackOffset = Math.max(0, Math.min(offsetSeconds, maxDur));
+  playbackStartContextTime = listener.context.currentTime;
+};
+
+const getCurrentTrackTime = () => {
+  if (!sound.buffer) return 0;
+  if (!sound.isPlaying) return playbackOffset;
+  const elapsedSincePlay =
+    listener.context.currentTime - playbackStartContextTime;
+  return Math.min(playbackOffset + elapsedSincePlay, sound.buffer.duration);
+};
+
+const applySeek = (targetTime) => {
+  if (!sound.buffer) return;
+  const clampedTime = Math.max(0, Math.min(targetTime, sound.buffer.duration));
+  const wasPlaying = sound.isPlaying;
+
+  if (wasPlaying) {
+    sound.stop();
+  }
+
+  syncPlaybackStart(clampedTime);
+  sound.offset = clampedTime;
+  debugObject.currentTime = clampedTime;
+  seekController.updateDisplay();
+  updateTimeReadout(clampedTime);
+
+  if (wasPlaying) {
+    sound.play();
+  }
+};
+
 debugObject.playAudio = () => {
   if (!sound.buffer) return;
 
@@ -128,18 +188,23 @@ debugObject.playAudio = () => {
   }
 
   if (sound.isPlaying) {
+    playbackOffset = getCurrentTrackTime();
     sound.pause();
   } else {
+    syncPlaybackStart(playbackOffset);
+    sound.offset = playbackOffset;
     sound.play();
   }
 };
 
-const audioTweaks = gui.addFolder("Audio controls");
-
-debugObject.audioVolume = 0.5;
-
 audioTweaks.add(debugObject, "playAudio").name("Play / Pause Audio");
-audioTweaks
+
+const updateVolumePercent = (volume) => {
+  debugObject.volumePercent = `${Math.round(volume * 100)}%`;
+  volumePercentController.updateDisplay();
+};
+
+const volumeController = audioTweaks
   .add(debugObject, "audioVolume")
   .name("Volume")
   .min(0)
@@ -147,11 +212,60 @@ audioTweaks
   .step(0.01)
   .onChange((volume) => {
     sound.setVolume(volume);
+    updateVolumePercent(volume);
   });
+
+if (volumeController.$input) {
+  volumeController.$input.style.display = "none";
+}
+
+const volumePercentController = audioTweaks
+  .add(debugObject, "volumePercent")
+  .name("Volume (percentage)")
+  .disable();
+
+const seekController = audioTweaks
+  .add(debugObject, "currentTime")
+  .name("Seek (s)")
+  .min(0)
+  .max(100)
+  .step(0.1)
+  .onChange((targetTime) => {
+    if (!sound.buffer) return;
+    isDraggingSlider = true;
+    pendingSeekTime = targetTime;
+    // Update immediately MM:SS while dragging, without restart audio at every pixel
+    updateTimeReadout(targetTime);
+  });
+
+// Hide input field near the slider
+if (seekController.$input) {
+  seekController.$input.style.display = "none";
+}
+
+const timeDisplayController = audioTweaks
+  .add(debugObject, "formattedTime")
+  .name("Tempo")
+  .disable();
+
+// When release pointer on the page, applies seek only once
+const commitSliderSeek = () => {
+  if (!isDraggingSlider || pendingSeekTime === null) return;
+  const target = pendingSeekTime;
+  isDraggingSlider = false;
+  pendingSeekTime = null;
+  applySeek(target);
+};
+
+window.addEventListener("pointerup", commitSliderSeek);
+window.addEventListener("touchend", commitSliderSeek);
 
 audioLoader.load("../static/sounds/interstellar-theme.mp3", function (buffer) {
   sound.setBuffer(buffer);
   sound.setVolume(debugObject.audioVolume);
+  seekController.max(buffer.duration);
+  seekController.updateDisplay();
+  updateTimeReadout(0);
 });
 
 // Orbit controls
@@ -194,6 +308,13 @@ const tick = () => {
 
   // Make debris rotate
   debrisPoints.rotation.y += delta * 0.08;
+
+  if (sound.buffer && sound.isPlaying && !isDraggingSlider) {
+    const currentTime = getCurrentTrackTime();
+    debugObject.currentTime = currentTime;
+    seekController.updateDisplay();
+    updateTimeReadout(currentTime);
+  }
 
   renderer.render(scene, camera);
 
