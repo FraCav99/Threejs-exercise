@@ -5,6 +5,34 @@ import GUI from "lil-gui";
 // Get canvas
 const canvas = document.querySelector("canvas.webgl");
 
+// Debug
+const gui = new GUI({
+  width: 340,
+  title: "Universe controls ui",
+});
+
+function fullScreenToggle() {
+  if (!document.fullscreenElement) {
+    canvas.requestFullscreen();
+  } else {
+    document.exitFullscreen();
+  }
+}
+
+window.addEventListener("keydown", (event) => {
+  if (event.key === "h") {
+    gui.show(gui._hidden);
+  }
+
+  if (event.key === "f") {
+    fullScreenToggle();
+  }
+});
+
+document.addEventListener("dblclick", fullScreenToggle);
+
+const debugObject = {};
+
 // Scene
 const scene = new THREE.Scene();
 
@@ -30,37 +58,47 @@ debrisGeometry.setAttribute(
   new THREE.BufferAttribute(positionArray, 3),
 );
 
+debugObject.debrisColor = "#fff";
+
 const debrisMaterial = new THREE.PointsMaterial({
   size: 0.04,
-  color: "white",
+  color: debugObject.debrisColor,
 });
 
 const debrisPoints = new THREE.Points(debrisGeometry, debrisMaterial);
 scene.add(debrisPoints);
 
 // Planet Earth mesh
+debugObject.earthColor = "#00f";
+const earthTweaks = gui.addFolder("Earth");
 const earthGeometry = new THREE.SphereGeometry(1, 32, 32);
 const earthMaterial = new THREE.MeshBasicMaterial({
-  color: "blue",
-  wireframe: true,
+  color: debugObject.earthColor,
 });
 const earthMesh = new THREE.Mesh(earthGeometry, earthMaterial);
 scene.add(earthMesh);
+earthTweaks.add(earthMaterial, "wireframe");
 
 // Moon orbit group
 const moonOrbitGroup = new THREE.Group();
 scene.add(moonOrbitGroup);
 
 // Moon mesh
+debugObject.moonColor = "#d3d3d3";
 const moonGeometry = new THREE.SphereGeometry(1, 24, 24);
 const moonMaterial = new THREE.MeshBasicMaterial({
-  color: "lightgray",
-  wireframe: true,
+  color: debugObject.moonColor,
 });
 const moonMesh = new THREE.Mesh(moonGeometry, moonMaterial);
 moonMesh.position.x = 2.2;
 moonMesh.scale.setScalar(0.25);
 moonOrbitGroup.add(moonMesh);
+
+const moonTweaks = gui.addFolder("Moon");
+moonTweaks.add(moonMaterial, "wireframe");
+moonTweaks.addColor(debugObject, "moonColor").onChange(() => {
+  moonMaterial.color.set(debugObject.moonColor);
+});
 
 const sizes = {
   width: window.innerWidth,
