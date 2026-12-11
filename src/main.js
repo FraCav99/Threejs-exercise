@@ -112,6 +112,48 @@ const camera = new THREE.PerspectiveCamera(fov, aspectRatio, 0.1, 100);
 camera.position.z = 5;
 scene.add(camera);
 
+// Audio
+const listener = new THREE.AudioListener();
+camera.add(listener);
+
+const sound = new THREE.Audio(listener);
+const audioLoader = new THREE.AudioLoader();
+
+debugObject.playAudio = () => {
+  if (!sound.buffer) return;
+
+  // Unlock AudioContext if browser suspended it
+  if (listener.context.state === "suspended") {
+    listener.context.resume();
+  }
+
+  if (sound.isPlaying) {
+    sound.pause();
+  } else {
+    sound.play();
+  }
+};
+
+const audioTweaks = gui.addFolder("Audio controls");
+
+debugObject.audioVolume = 0.5;
+
+audioTweaks.add(debugObject, "playAudio").name("Play / Pause Audio");
+audioTweaks
+  .add(debugObject, "audioVolume")
+  .name("Volume")
+  .min(0)
+  .max(1)
+  .step(0.01)
+  .onChange((volume) => {
+    sound.setVolume(volume);
+  });
+
+audioLoader.load("../static/sounds/interstellar-theme.mp3", function (buffer) {
+  sound.setBuffer(buffer);
+  sound.setVolume(debugObject.audioVolume);
+});
+
 // Orbit controls
 const orbitControls = new OrbitControls(camera, canvas);
 orbitControls.enableDamping = true;
