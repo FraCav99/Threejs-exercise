@@ -73,12 +73,22 @@ const loadingManager = new THREE.LoadingManager();
 const textureLoader = new THREE.TextureLoader(loadingManager);
 
 // Planet Earth mesh
-debugObject.earthColor = "#00f";
 const earthTweaks = gui.addFolder("Earth");
+
+const earthColorTexture = textureLoader.load(
+  "../static/textures/earth/2k_earth_daymap.jpg",
+);
+const earthNormalTexture = textureLoader.load(
+  "../static/textures/earth/2k_earth_normal_map.tif",
+);
+
 const earthGeometry = new THREE.SphereGeometry(1, 64, 64);
-const earthMaterial = new THREE.MeshBasicMaterial({
-  color: debugObject.earthColor,
-});
+const earthMaterial = new THREE.MeshStandardMaterial();
+
+earthMaterial.map = earthColorTexture;
+
+earthMaterial.normalMap = earthNormalTexture;
+
 const earthMesh = new THREE.Mesh(earthGeometry, earthMaterial);
 scene.add(earthMesh);
 earthTweaks.add(earthMaterial, "wireframe");
