@@ -78,8 +78,10 @@ const earthTweaks = gui.addFolder("Earth");
 const earthColorTexture = textureLoader.load(
   "../static/textures/earth/2k_earth_daymap.jpg",
 );
+earthColorTexture.colorSpace = THREE.SRGBColorSpace;
+
 const earthNormalTexture = textureLoader.load(
-  "../static/textures/earth/2k_earth_normal_map.tif",
+  "../static/textures/earth/2k_earth_normal_map.png",
 );
 
 const earthGeometry = new THREE.SphereGeometry(1, 64, 64);
