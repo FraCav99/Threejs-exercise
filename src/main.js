@@ -95,6 +95,15 @@ const earthMesh = new THREE.Mesh(earthGeometry, earthMaterial);
 scene.add(earthMesh);
 earthTweaks.add(earthMaterial, "wireframe");
 
+debugObject.earthOrbitSpeed = 1;
+
+earthTweaks
+  .add(debugObject, "earthOrbitSpeed")
+  .name("rotation speed")
+  .min(0)
+  .max(5)
+  .step(0.1);
+
 // Moon orbit group
 const moonOrbitGroup = new THREE.Group();
 scene.add(moonOrbitGroup);
@@ -149,8 +158,69 @@ moonTweaks
   .max(0.2)
   .step(0.005);
 
+debugObject.moonOrbitSpeed = 1;
+
+moonTweaks
+  .add(debugObject, "moonOrbitSpeed")
+  .name("rotation speed")
+  .min(0)
+  .max(5)
+  .step(0.1);
+
+// Lights
 const ambientLight = new THREE.AmbientLight(0xffffff, 1);
 scene.add(ambientLight);
+
+const sunLight = new THREE.DirectionalLight(0xffffff, 2.5);
+sunLight.position.set(5, 3, 4);
+scene.add(sunLight);
+
+const directionalLightHelper = new THREE.DirectionalLightHelper(sunLight, 0.5);
+directionalLightHelper.visible = false;
+scene.add(directionalLightHelper);
+
+const lightsTweaks = gui.addFolder("Lights");
+
+lightsTweaks
+  .add(ambientLight, "intensity")
+  .name("Ambient Intensity")
+  .min(0)
+  .max(2)
+  .step(0.05);
+
+lightsTweaks
+  .add(sunLight, "intensity")
+  .name("Sun Intensity")
+  .min(0)
+  .max(5)
+  .step(0.1);
+
+const sunPositionTweaks = lightsTweaks.addFolder("Sun Position");
+
+sunPositionTweaks
+  .add(sunLight.position, "x")
+  .min(-10)
+  .max(10)
+  .step(0.5)
+  .onChange(() => directionalLightHelper.update());
+
+sunPositionTweaks
+  .add(sunLight.position, "y")
+  .min(-10)
+  .max(10)
+  .step(0.5)
+  .onChange(() => directionalLightHelper.update());
+
+sunPositionTweaks
+  .add(sunLight.position, "z")
+  .min(-10)
+  .max(10)
+  .step(0.5)
+  .onChange(() => directionalLightHelper.update());
+
+lightsTweaks
+  .add(directionalLightHelper, "visible")
+  .name("Toggle sun light helper");
 
 const sizes = {
   width: window.innerWidth,
@@ -162,7 +232,6 @@ const fov = 75;
 const aspectRatio = sizes.width / sizes.height;
 const camera = new THREE.PerspectiveCamera(fov, aspectRatio, 0.1, 100);
 camera.position.z = 5;
-scene.add(camera);
 
 // Audio
 const listener = new THREE.AudioListener();
@@ -355,8 +424,8 @@ const tick = () => {
   orbitControls.update();
 
   // Make the moon and earth rotate
-  moonOrbitGroup.rotation.y = elapsedTime;
-  earthMesh.rotation.y = elapsedTime;
+  moonOrbitGroup.rotation.y += delta * debugObject.moonOrbitSpeed;
+  earthMesh.rotation.y += delta * debugObject.earthOrbitSpeed;
 
   // Make debris rotate
   debrisPoints.rotation.y += delta * 0.08;
